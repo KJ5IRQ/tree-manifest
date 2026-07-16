@@ -44,10 +44,24 @@ class TreeManifestTests(unittest.TestCase):
         status, output, errors = first
         self.assertEqual((status, errors), (0, ""))
         payload = json.loads(output)
-        self.assertEqual(payload["version"], 1)
+        self.assertEqual(payload["version"], manifest.MANIFEST_VERSION)
         self.assertEqual([record["path"] for record in payload["files"]], ["a/file", "z/file"])
         self.assertEqual(payload["files"][0]["size"], 5)
         self.assertEqual(payload["files"][0]["sha256"], hashlib.sha256(b"alpha").hexdigest())
+
+    @unittest.skipUnless(os.name == "posix", "byte filenames require POSIX")
+    def test_percent_encoding_distinguishes_literal_and_non_utf8_names(self):
+        root_bytes = os.fsencode(self.root)
+        for suffix, content in ((b"name-%FF", b"literal"), (b"name-\xff", b"byte")):
+            with open(root_bytes + b"/" + suffix, "wb") as file:
+                file.write(content)
+        output = self.output_root / "manifest.json"
+        status, stdout, errors = self.invoke("--output", str(output))
+        self.assertEqual((status, stdout, errors), (0, "", ""))
+        self.assertEqual([record["path"] for record in json.loads(output.read_text())["files"]], ["name-%25FF", "name-%FF"])
+        status, stdout, errors = self.invoke("--verify", str(output))
+        self.assertEqual((status, errors), (0, ""))
+        self.assertEqual(json.loads(stdout), {"added": [], "missing": [], "modified": []})
 
     def test_skips_nested_git_and_symlinks(self):
         self.write(".git/config", b"hidden")
@@ -91,7 +105,7 @@ class TreeManifestTests(unittest.TestCase):
         ]
         for record in malformed_records:
             with self.subTest(record=record):
-                invalid.write_text(json.dumps({"version": 1, "files": [record]}), encoding="utf-8")
+                invalid.write_text(json.dumps({"version": manifest.MANIFEST_VERSION, "files": [record]}), encoding="utf-8")
                 status, stdout, errors = self.invoke("--verify", str(invalid))
                 self.assertEqual((status, stdout), (2, ""))
                 self.assertIn("malformed file record", errors)

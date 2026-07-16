@@ -15,12 +15,26 @@ from typing import Any, TextIO
 
 __version__ = "0.1.0"
 CHUNK_SIZE = 1024 * 1024
-MANIFEST_VERSION = 1
+MANIFEST_VERSION = 2
 
 
 def display_path(path: Path) -> str:
     """Return a stable UTF-8/backslash-escaped filesystem path."""
     return os.fsencode(path).decode("utf-8", errors="backslashreplace")
+
+
+def manifest_path(path: Path) -> str:
+    """Encode a relative filesystem path into an injective ASCII manifest key."""
+    separator = os.fsencode(os.sep)[0]
+    encoded: list[str] = []
+    for byte in os.fsencode(path):
+        if byte == separator:
+            encoded.append("/")
+        elif 32 <= byte <= 126 and byte != ord("%"):
+            encoded.append(chr(byte))
+        else:
+            encoded.append(f"%{byte:02X}")
+    return "".join(encoded)
 
 
 def _error(path: Path, action: str, error: OSError) -> str:
@@ -120,10 +134,29 @@ def build_manifest(root: Path, excluded_path: Path | None = None) -> tuple[dict[
             continue
         assert result is not None
         size, digest = result
-        relative = display_path(path.relative_to(root)).replace(os.sep, "/")
+        relative = manifest_path(path.relative_to(root))
         records.append({"path": relative, "sha256": digest, "size": size})
     records.sort(key=lambda record: record["path"])
     return {"files": records, "version": MANIFEST_VERSION}, sorted(errors)
+
+
+def _is_manifest_path(value: object) -> bool:
+    if not isinstance(value, str) or not value or value.startswith("/"):
+        return False
+    if any(part in ("", ".", "..") for part in value.split("/")):
+        return False
+    index = 0
+    while index < len(value):
+        character = value[index]
+        if character == "%":
+            if index + 2 >= len(value) or any(part not in "0123456789ABCDEF" for part in value[index + 1 : index + 3]):
+                return False
+            index += 3
+        elif not 32 <= ord(character) <= 126:
+            return False
+        else:
+            index += 1
+    return True
 
 
 def load_manifest(path: Path) -> tuple[dict[str, dict[str, Any]] | None, str | None]:
@@ -138,12 +171,7 @@ def load_manifest(path: Path) -> tuple[dict[str, dict[str, Any]] | None, str | N
         if not isinstance(record, dict):
             return None, f"invalid manifest {display_path(path)}: file record is not an object"
         file_path, size, digest = record.get("path"), record.get("size"), record.get("sha256")
-        valid_path = (
-            isinstance(file_path, str)
-            and bool(file_path)
-            and not file_path.startswith("/")
-            and all(part not in ("", ".", "..") for part in file_path.split("/"))
-        )
+        valid_path = _is_manifest_path(file_path)
         valid_digest = isinstance(digest, str) and len(digest) == 64 and all(character in "0123456789abcdef" for character in digest)
         if not valid_path or isinstance(size, bool) or not isinstance(size, int) or size < 0 or not valid_digest:
             return None, f"invalid manifest {display_path(path)}: malformed file record"

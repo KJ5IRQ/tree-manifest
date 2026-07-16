@@ -24,3 +24,8 @@ Build a small, dependency-free read-only CLI for recording and comparing filesys
 
 - Reject absolute or traversing paths, boolean/non-integer sizes, and malformed SHA-256 digests before a comparison can report misleading results.
 - Cover malformed record variants and rerun tests, compilation, and wheel build.
+
+## [x] 5. Make manifest path keys injective (completed)
+
+- Replace lossy display-path keys with canonical ASCII percent encoding, including a literal-percent escape, and move the format to manifest version 2.
+- Cover a literal `%FF` filename beside an invalid UTF-8 byte filename and verify both survive generation and installed-command comparison distinctly.

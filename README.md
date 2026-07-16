@@ -26,7 +26,7 @@ A manifest has sorted relative paths, sizes, and SHA-256 digests:
   "files": [
     {"path": "notes/todo.txt", "sha256": "<sha256>", "size": 42}
   ],
-  "version": 1
+  "version": 2
 }
 ```
 
@@ -40,6 +40,6 @@ Verification writes JSON with sorted `added`, `missing`, and `modified` relative
 
 Manifests are validated before comparison: records must use non-absolute relative paths, non-negative integer sizes, and lowercase 64-character SHA-256 digests.
 
-The scanner hashes in fixed-size chunks, skips symlinks and all directories named `.git`, and refuses roots that are symlinks. It opens paths without following links where supported and rejects files that change while they are being read. Non-UTF-8 filenames are represented with backslash escapes in JSON.
+The scanner hashes in fixed-size chunks, skips symlinks and all directories named `.git`, and refuses roots that are symlinks. It opens paths without following links where supported and rejects files that change while they are being read. Manifest path keys use an injective ASCII percent encoding: `%` itself and every non-ASCII byte are encoded, so filenames remain unambiguous and JSON-safe.
 
 Use `tree-manifest --help` and `tree-manifest --version` for command details.
