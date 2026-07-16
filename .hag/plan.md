@@ -34,3 +34,8 @@ Build a small, dependency-free read-only CLI for recording and comparing filesys
 
 - Bump both package and CLI versions to reflect the version-2 manifest format incompatibility.
 - Rebuild and install the package, then verify package metadata and CLI version agree.
+
+## [x] 7. Cover mutation detection while hashing (completed)
+
+- Modify a candidate after its first descriptor-backed hash read and assert generation returns `2` rather than creating a false manifest.
+- Re-run the unittest suite, compile check, and wheel build.

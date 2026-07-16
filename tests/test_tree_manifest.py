@@ -49,6 +49,39 @@ class TreeManifestTests(unittest.TestCase):
         self.assertEqual(payload["files"][0]["size"], 5)
         self.assertEqual(payload["files"][0]["sha256"], hashlib.sha256(b"alpha").hexdigest())
 
+    def test_file_changed_during_hash_returns_an_incomplete_scan(self):
+        path = self.write("changing", b"original payload")
+        original_fdopen = manifest.os.fdopen
+        changed = False
+
+        class ChangingReader:
+            def __init__(self, handle):
+                self.handle = handle
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *arguments):
+                self.handle.close()
+                return False
+
+            def read(self, size=-1):
+                nonlocal changed
+                chunk = self.handle.read(size)
+                if chunk and not changed:
+                    changed = True
+                    path.write_bytes(b"changed! payload")
+                return chunk
+
+        def changing_fdopen(descriptor, mode, *, closefd):
+            return ChangingReader(original_fdopen(descriptor, mode, closefd=closefd))
+
+        with mock.patch.object(manifest.os, "fdopen", side_effect=changing_fdopen), mock.patch.object(manifest, "CHUNK_SIZE", 1):
+            status, stdout, errors = self.invoke()
+        self.assertTrue(changed)
+        self.assertEqual((status, stdout), (2, ""))
+        self.assertIn("file changed while reading", errors)
+
     @unittest.skipUnless(os.name == "posix", "byte filenames require POSIX")
     def test_percent_encoding_distinguishes_literal_and_non_utf8_names(self):
         root_bytes = os.fsencode(self.root)
