@@ -8,6 +8,7 @@ import json
 import os
 import stat
 import sys
+import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, TextIO
@@ -168,14 +169,29 @@ def validate_root(root: Path) -> str | None:
 
 def _write_json(payload: dict[str, Any], output: Path | None, stdout: TextIO, stderr: TextIO) -> bool:
     rendered = json.dumps(payload, sort_keys=True, indent=2) + "\n"
+    temporary: Path | None = None
     try:
         if output is None:
             stdout.write(rendered)
         else:
-            output.write_text(rendered, encoding="utf-8")
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=output.parent, prefix=f".{output.name}.", delete=False
+            ) as file:
+                temporary = Path(file.name)
+                file.write(rendered)
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(temporary, output)
+            temporary = None
     except OSError as error:
         print(_error(output or Path("<stdout>"), "cannot write", error), file=stderr)
         return False
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
     return True
 
 

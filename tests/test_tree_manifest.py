@@ -6,6 +6,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import tree_manifest as manifest
 
@@ -56,6 +57,17 @@ class TreeManifestTests(unittest.TestCase):
         status, output, errors = self.invoke()
         self.assertEqual((status, errors), (0, ""))
         self.assertEqual([record["path"] for record in json.loads(output)["files"]], ["target", "visible"])
+
+    def test_failed_output_replacement_preserves_existing_manifest(self):
+        self.write("data", b"stable")
+        output = self.output_root / "manifest.json"
+        output.write_text("old manifest\n", encoding="utf-8")
+        with mock.patch.object(manifest.os, "replace", side_effect=OSError("replace denied")):
+            status, stdout, errors = self.invoke("--output", str(output))
+        self.assertEqual((status, stdout), (2, ""))
+        self.assertIn("cannot write", errors)
+        self.assertEqual(output.read_text(encoding="utf-8"), "old manifest\n")
+        self.assertEqual(list(self.output_root.glob(".manifest.json.*")), [])
 
     def test_manifest_inside_root_is_excluded_during_generation_and_verification(self):
         self.write("data", b"stable")

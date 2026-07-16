@@ -14,3 +14,8 @@ Build a small, dependency-free read-only CLI for recording and comparing filesys
 
 - Exclude the selected output or verification manifest path from the scan, preventing it from becoming a false added file.
 - Cover in-tree generation and clean verification with unit and installed-command smoke tests.
+
+## [x] 3. Write manifest files atomically (completed)
+
+- Flush a temporary file beside the requested destination and atomically replace the destination only after the complete JSON manifest is ready.
+- Cover a replacement failure to prove an existing manifest remains intact and temporary output is cleaned up.

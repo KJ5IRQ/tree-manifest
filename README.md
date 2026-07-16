@@ -2,6 +2,8 @@
 
 `tree-manifest` creates deterministic, read-only SHA-256 inventories of a directory and later compares the same directory against that inventory. It never modifies, moves, or deletes scanned files.
 
+When writing a manifest file, it writes and flushes a temporary file in the destination directory before atomically replacing the destination. A failed write therefore leaves an existing manifest intact.
+
 ## Install and create a manifest
 
 Requires Python 3.10 or later.
