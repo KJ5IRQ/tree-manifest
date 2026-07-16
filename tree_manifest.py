@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, TextIO
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 CHUNK_SIZE = 1024 * 1024
 MANIFEST_VERSION = 2
 

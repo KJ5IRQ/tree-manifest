@@ -29,3 +29,8 @@ Build a small, dependency-free read-only CLI for recording and comparing filesys
 
 - Replace lossy display-path keys with canonical ASCII percent encoding, including a literal-percent escape, and move the format to manifest version 2.
 - Cover a literal `%FF` filename beside an invalid UTF-8 byte filename and verify both survive generation and installed-command comparison distinctly.
+
+## [x] 6. Release the incompatible manifest format as 0.2.0 (completed)
+
+- Bump both package and CLI versions to reflect the version-2 manifest format incompatibility.
+- Rebuild and install the package, then verify package metadata and CLI version agree.
