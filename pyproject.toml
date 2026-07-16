@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tree-manifest"
+version = "0.1.0"
+description = "A read-only, deterministic filesystem manifest CLI"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+authors = [{name = "tree-manifest contributors"}]
+
+[project.scripts]
+tree-manifest = "tree_manifest:main"
+
+[tool.setuptools]
+py-modules = ["tree_manifest"]
