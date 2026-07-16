@@ -105,10 +105,14 @@ def hash_file(path: Path) -> tuple[tuple[int, str] | None, str | None]:
     return (before.st_size, digest.hexdigest()), None
 
 
-def build_manifest(root: Path) -> tuple[dict[str, Any], list[str]]:
+def build_manifest(root: Path, excluded_path: Path | None = None) -> tuple[dict[str, Any], list[str]]:
+    """Build a manifest, optionally excluding the manifest file itself."""
     files, errors = discover_files(root)
+    excluded = Path(os.path.abspath(excluded_path)) if excluded_path is not None else None
     records: list[dict[str, Any]] = []
     for path in files:
+        if excluded is not None and Path(os.path.abspath(path)) == excluded:
+            continue
         result, error = hash_file(path)
         if error:
             errors.append(error)
@@ -191,7 +195,7 @@ def main(argv: list[str] | None = None, stdout: TextIO | None = None, stderr: Te
         return 2
     if args.verify is not None and args.output is not None:
         parser.error("--output cannot be used with --verify")
-    manifest, errors = build_manifest(root)
+    manifest, errors = build_manifest(root, args.verify if args.verify is not None else args.output)
     if errors:
         for error in errors:
             print(f"error: {error}", file=err)

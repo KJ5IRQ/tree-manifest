@@ -57,6 +57,17 @@ class TreeManifestTests(unittest.TestCase):
         self.assertEqual((status, errors), (0, ""))
         self.assertEqual([record["path"] for record in json.loads(output)["files"]], ["target", "visible"])
 
+    def test_manifest_inside_root_is_excluded_during_generation_and_verification(self):
+        self.write("data", b"stable")
+        output = self.root / "manifest.json"
+        status, stdout, errors = self.invoke("--output", str(output))
+        self.assertEqual((status, stdout, errors), (0, "", ""))
+        generated = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual([record["path"] for record in generated["files"]], ["data"])
+        status, stdout, errors = self.invoke("--verify", str(output))
+        self.assertEqual((status, errors), (0, ""))
+        self.assertEqual(json.loads(stdout), {"added": [], "missing": [], "modified": []})
+
     def test_output_file_and_clean_verification(self):
         self.write("data", b"stable")
         output = self.output_root / "manifest.json"

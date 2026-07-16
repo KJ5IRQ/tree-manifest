@@ -11,7 +11,7 @@ python3 -m pip install .
 tree-manifest ~/documents --output /tmp/documents-manifest.json
 ```
 
-Without `--output`, the JSON manifest is written to standard output:
+Without `--output`, the JSON manifest is written to standard output. An output or verification manifest located inside the scanned root is automatically excluded, so it does not appear as a spurious added file during verification:
 
 ```sh
 tree-manifest ~/documents > documents-manifest.json
