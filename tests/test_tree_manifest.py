@@ -80,6 +80,22 @@ class TreeManifestTests(unittest.TestCase):
         self.assertEqual((status, errors), (0, ""))
         self.assertEqual(json.loads(stdout), {"added": [], "missing": [], "modified": []})
 
+    def test_malformed_manifest_records_return_two(self):
+        invalid = self.output_root / "invalid.json"
+        valid = {"path": "data", "sha256": "0" * 64, "size": 1}
+        malformed_records = [
+            {**valid, "path": "../outside"},
+            {**valid, "path": "/absolute"},
+            {**valid, "sha256": "g" * 64},
+            {**valid, "size": True},
+        ]
+        for record in malformed_records:
+            with self.subTest(record=record):
+                invalid.write_text(json.dumps({"version": 1, "files": [record]}), encoding="utf-8")
+                status, stdout, errors = self.invoke("--verify", str(invalid))
+                self.assertEqual((status, stdout), (2, ""))
+                self.assertIn("malformed file record", errors)
+
     def test_output_file_and_clean_verification(self):
         self.write("data", b"stable")
         output = self.output_root / "manifest.json"

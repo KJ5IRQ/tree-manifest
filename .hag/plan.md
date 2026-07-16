@@ -19,3 +19,8 @@ Build a small, dependency-free read-only CLI for recording and comparing filesys
 
 - Flush a temporary file beside the requested destination and atomically replace the destination only after the complete JSON manifest is ready.
 - Cover a replacement failure to prove an existing manifest remains intact and temporary output is cleaned up.
+
+## [x] 4. Validate manifest record invariants (completed)
+
+- Reject absolute or traversing paths, boolean/non-integer sizes, and malformed SHA-256 digests before a comparison can report misleading results.
+- Cover malformed record variants and rerun tests, compilation, and wheel build.

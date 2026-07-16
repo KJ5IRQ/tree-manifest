@@ -138,7 +138,14 @@ def load_manifest(path: Path) -> tuple[dict[str, dict[str, Any]] | None, str | N
         if not isinstance(record, dict):
             return None, f"invalid manifest {display_path(path)}: file record is not an object"
         file_path, size, digest = record.get("path"), record.get("size"), record.get("sha256")
-        if not isinstance(file_path, str) or not isinstance(size, int) or size < 0 or not isinstance(digest, str):
+        valid_path = (
+            isinstance(file_path, str)
+            and bool(file_path)
+            and not file_path.startswith("/")
+            and all(part not in ("", ".", "..") for part in file_path.split("/"))
+        )
+        valid_digest = isinstance(digest, str) and len(digest) == 64 and all(character in "0123456789abcdef" for character in digest)
+        if not valid_path or isinstance(size, bool) or not isinstance(size, int) or size < 0 or not valid_digest:
             return None, f"invalid manifest {display_path(path)}: malformed file record"
         if file_path in records:
             return None, f"invalid manifest {display_path(path)}: duplicate path {file_path}"
