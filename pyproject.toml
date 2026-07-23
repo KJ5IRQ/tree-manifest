@@ -7,7 +7,7 @@ name = "tree-manifest"
 version = "0.2.0"
 description = "A read-only, deterministic filesystem manifest CLI"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {file = "LICENSE"}
 authors = [{name = "tree-manifest contributors"}]
 
