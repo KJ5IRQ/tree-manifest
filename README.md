@@ -6,7 +6,7 @@ When writing a manifest file, it writes and flushes a temporary file in the dest
 
 ## Install and create a manifest
 
-Requires Python 3.10 or later.
+Requires Python 3.11 or later.
 
 ```sh
 python3 -m pip install .
